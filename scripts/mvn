@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ -z "${JAVA_HOME:-}" && -x "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/java" ]]; then
+  export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+fi
+if command -v mvn > /dev/null; then
+  exec mvn -f "$root/backend/pom.xml" "$@"
+fi
+bundled="/Applications/IntelliJ IDEA.app/Contents/plugins/maven-plugin/lib/maven3/bin/mvn"
+if [[ -x "$bundled" ]]; then
+  exec "$bundled" -f "$root/backend/pom.xml" "$@"
+fi
+printf '%s\n' "Maven is required. Set JAVA_HOME to Java 21 and add Maven to PATH." >&2
+exit 1
