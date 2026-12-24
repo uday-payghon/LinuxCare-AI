@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.local/
+*.log
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.venv/
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/tsconfig.tsbuildinfo
+frontend/.test/

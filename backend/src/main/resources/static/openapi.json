@@ -1,0 +1,645 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LinuxCare AI \u00b7 CyberUday",
+    "version": "0.3.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "operator": []
+    }
+  ],
+  "paths": {
+    "/api/overview": {
+      "get": {
+        "summary": "Latest host sample and diagnostic findings",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          }
+        }
+      }
+    },
+    "/api/history": {
+      "get": {
+        "summary": "Recent utilization percentages in chronological order",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Point"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "minutes",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1440,
+              "default": 15
+            }
+          }
+        ]
+      }
+    },
+    "/api/processes": {
+      "get": {
+        "summary": "Total process count and up to 100 processes sorted by CPU",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Processes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          },
+          "503": {
+            "description": "Agent unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/packages": {
+      "get": {
+        "summary": "Installed packages from the host package manager",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Packages"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          },
+          "503": {
+            "description": "Agent unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity": {
+      "get": {
+        "summary": "Latest 100 retained events",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Activity"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "get": {
+        "summary": "Read sampling and provider configuration status",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          }
+        }
+      }
+    },
+    "/api/csrf": {
+      "get": {
+        "summary": "Get the CSRF token and session cookie for assistant requests",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Csrf"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          }
+        }
+      }
+    },
+    "/api/assistant": {
+      "post": {
+        "summary": "Get read-only troubleshooting guidance",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Operator credentials required"
+          },
+          "403": {
+            "description": "Missing or invalid CSRF token or session"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "operator": {
+        "type": "http",
+        "scheme": "basic"
+      }
+    },
+    "schemas": {
+      "Usage": {
+        "type": "object",
+        "required": [
+          "totalBytes",
+          "usedBytes"
+        ],
+        "properties": {
+          "totalBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "usedBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "Host": {
+        "type": "object",
+        "required": [
+          "hostname",
+          "system",
+          "release",
+          "architecture",
+          "cores"
+        ],
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "architecture": {
+            "type": "string"
+          },
+          "cores": {
+            "type": "integer"
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "required": [
+          "sampledAt",
+          "host",
+          "cpuPercent",
+          "ram",
+          "disk",
+          "swap",
+          "load"
+        ],
+        "properties": {
+          "sampledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "host": {
+            "$ref": "#/components/schemas/Host"
+          },
+          "cpuPercent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ram": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "disk": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "swap": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "load": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "Finding": {
+        "type": "object",
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "detail",
+          "guide"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "warning"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "guide": {
+            "type": "string"
+          }
+        }
+      },
+      "Overview": {
+        "type": "object",
+        "required": [
+          "agentStatus",
+          "snapshot",
+          "findings"
+        ],
+        "properties": {
+          "agentStatus": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "online",
+              "offline"
+            ]
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Snapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "required": [
+          "time",
+          "cpu",
+          "ram",
+          "disk",
+          "swap"
+        ],
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cpu": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ram": {
+            "type": "number"
+          },
+          "disk": {
+            "type": "number"
+          },
+          "swap": {
+            "type": "number"
+          }
+        }
+      },
+      "Processes": {
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "pid",
+                "cpuPercent",
+                "memoryPercent",
+                "name"
+              ],
+              "properties": {
+                "pid": {
+                  "type": "integer"
+                },
+                "cpuPercent": {
+                  "type": "number"
+                },
+                "memoryPercent": {
+                  "type": "number"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Packages": {
+        "type": "object",
+        "required": [
+          "manager",
+          "total",
+          "items"
+        ],
+        "properties": {
+          "manager": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "version"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Activity": {
+        "type": "object",
+        "required": [
+          "time",
+          "kind",
+          "message"
+        ],
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "required": [
+          "sampleMillis",
+          "providerConfigured"
+        ],
+        "properties": {
+          "sampleMillis": {
+            "type": "integer"
+          },
+          "providerConfigured": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Csrf": {
+        "type": "object",
+        "required": [
+          "headerName",
+          "parameterName",
+          "token"
+        ],
+        "properties": {
+          "headerName": {
+            "type": "string"
+          },
+          "parameterName": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "AssistantRequest": {
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "useProvider": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "Answer": {
+        "type": "object",
+        "required": [
+          "mode",
+          "text",
+          "sources"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "fallback",
+              "provider"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

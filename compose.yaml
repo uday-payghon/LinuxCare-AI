@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: linuxcare
+      POSTGRES_USER: ${LINUXCARE_DB_USER:-linuxcare}
+      POSTGRES_PASSWORD: ${LINUXCARE_DB_PASSWORD:?Run python3 scripts/configure.py first}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - linuxcare_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  linuxcare_db:

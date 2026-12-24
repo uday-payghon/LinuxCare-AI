@@ -1,0 +1,34 @@
+server:
+  address: 127.0.0.1
+  port: ${LINUXCARE_API_PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: strict
+spring:
+  application:
+    name: LinuxCare AI
+  datasource:
+    url: ${LINUXCARE_DB_URL:jdbc:postgresql://127.0.0.1:5432/linuxcare}
+    username: ${LINUXCARE_DB_USER:linuxcare}
+    password: ${LINUXCARE_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+linuxcare:
+  agent-url: ${LINUXCARE_AGENT_URL:http://127.0.0.1:8765}
+  agent-token: ${LINUXCARE_AGENT_TOKEN:}
+  username: ${LINUXCARE_USERNAME:operator}
+  password: ${LINUXCARE_PASSWORD:}
+  sample-millis: 5000
+  sampling-enabled: true
+  ai-url: ${LINUXCARE_AI_URL:}
+  ai-key: ${LINUXCARE_AI_KEY:}
+  ai-model: ${LINUXCARE_AI_MODEL:}
