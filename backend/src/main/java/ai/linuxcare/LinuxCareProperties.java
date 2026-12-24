@@ -17,6 +17,7 @@ record LinuxCareProperties(
         @NotBlank @Size(min = 16) @Pattern(regexp = "[ -~]+") String password,
         @Min(1000) long sampleMillis,
         boolean samplingEnabled,
+        String aiProvider,
         String aiUrl,
         String aiKey,
         String aiModel) {

@@ -1,0 +1,38 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      LINUXCARE_BIND_ADDRESS: 0.0.0.0
+      LINUXCARE_DB_URL: jdbc:postgresql://postgres:5432/linuxcare
+      LINUXCARE_DB_USER: ${LINUXCARE_DB_USER:-linuxcare}
+      LINUXCARE_DB_PASSWORD: ${LINUXCARE_DB_PASSWORD:?Run python3 scripts/configure.py first}
+      LINUXCARE_USERNAME: ${LINUXCARE_USERNAME:-operator}
+      LINUXCARE_PASSWORD: ${LINUXCARE_PASSWORD:?Set an operator password}
+      LINUXCARE_AGENT_TOKEN: ${LINUXCARE_AGENT_TOKEN:?Set a local agent token}
+    ports:
+      - "127.0.0.1:${LINUXCARE_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/', timeout=3).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: linuxcare
+      POSTGRES_USER: ${LINUXCARE_DB_USER:-linuxcare}
+      POSTGRES_PASSWORD: ${LINUXCARE_DB_PASSWORD:?Run python3 scripts/configure.py first}
+    volumes:
+      - container_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  container_database:

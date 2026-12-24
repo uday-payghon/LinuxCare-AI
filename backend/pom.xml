@@ -11,7 +11,7 @@
     </parent>
     <groupId>ai.linuxcare</groupId>
     <artifactId>linuxcare-api</artifactId>
-    <version>0.3.0</version>
+    <version>1.0.0</version>
     <name>LinuxCare AI</name>
     <properties>
         <java.version>21</java.version>
@@ -60,6 +60,7 @@
         </dependency>
     </dependencies>
     <build>
+        <finalName>linuxcare-ai</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -67,4 +68,20 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>dashboard</id>
+            <build>
+                <resources>
+                    <resource>
+                        <directory>src/main/resources</directory>
+                    </resource>
+                    <resource>
+                        <directory>../frontend/dist</directory>
+                        <targetPath>static</targetPath>
+                    </resource>
+                </resources>
+            </build>
+        </profile>
+    </profiles>
 </project>

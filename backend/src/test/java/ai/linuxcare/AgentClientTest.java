@@ -17,7 +17,7 @@ class AgentClientTest {
     @Test
     void decodesPythonAgentPayloadAndHandlesOutage() {
         var properties = new LinuxCareProperties("http://127.0.0.1:8765/", "fixture-only-agent-token",
-                "operator", "fixture-only-password", 5000, false, "", "", "");
+                "operator", "fixture-only-password", 5000, false, "", "", "", "");
         var builder = HttpAgentClient.configure(RestClient.builder(), properties);
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new HttpAgentClient(builder.build());

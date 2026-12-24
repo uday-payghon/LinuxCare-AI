@@ -5,14 +5,14 @@ import json
 import os
 import time
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+from urllib.request import HTTPCookieProcessor, ProxyHandler, Request, build_opener
 
 api_port = os.environ.get("LINUXCARE_API_PORT", "8080")
 agent_url = os.environ.get(
     "LINUXCARE_AGENT_URL", f"http://127.0.0.1:{os.environ.get('LINUXCARE_AGENT_PORT', '8765')}"
 ).rstrip("/")
 api_url = f"http://127.0.0.1:{api_port}"
-opener = build_opener(HTTPCookieProcessor(CookieJar()))
+opener = build_opener(ProxyHandler({}), HTTPCookieProcessor(CookieJar()))
 account = os.environ.get("LINUXCARE_USERNAME", "operator") + ":" + os.environ["LINUXCARE_PASSWORD"]
 auth = {"Authorization": "Basic " + b64encode(account.encode()).decode()}
 
@@ -23,6 +23,9 @@ def get_json(url, headers, body=None):
 
 
 def verify():
+    with opener.open(api_url + "/", timeout=12) as response:
+        dashboard = response.read().decode("utf-8")
+        assert response.status == 200 and 'id="root"' in dashboard and '/assets/' in dashboard
     try:
         get_json(api_url + "/api/overview", {})
     except HTTPError as error:
@@ -53,6 +56,8 @@ def verify():
         b'{"question":"What should I check when the disk is full?","useProvider":false}',
     )
     assert answer["mode"] == "offline" and "Storage.md" in answer["sources"], answer["mode"]
+    settings = get_json(api_url + "/api/settings", auth)
+    assert settings["sampleMillis"] >= 1000
     assert any(row["kind"] == "assistant" for row in get_json(api_url + "/api/activity", auth))
     assert get_json(api_url + "/openapi.json", {})["openapi"] == "3.1.0"
     print("Smoke checks passed: host metrics, process and package inventory, auth, history, assistant and OpenAPI.")

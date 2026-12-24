@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "LinuxCare AI \u00b7 CyberUday",
-    "version": "0.3.0"
+    "version": "1.0.0"
   },
   "servers": [
     {

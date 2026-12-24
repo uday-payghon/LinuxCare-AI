@@ -15,7 +15,7 @@ class SecurityConfiguration {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/**").authenticated()
-                        .requestMatchers("/error", "/openapi.json").permitAll()
+                        .requestMatchers("/error", "/openapi.json", "/", "/index.html", "/assets/**").permitAll()
                         .anyRequest().denyAll())
                 .httpBasic(basic -> basic.authenticationEntryPoint((request, response, exception) ->
                         response.sendError(401, "Sign in required")))

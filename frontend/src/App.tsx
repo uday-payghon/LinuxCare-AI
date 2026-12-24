@@ -130,7 +130,7 @@ function Dashboard({ authorization, signOut }: { authorization: string; signOut:
           <span aria-hidden="true">{symbol}</span>{label}
         </button>)}
       </nav>
-      <div className="sidebar-footer"><span>LinuxCare AI v0.3</span><button onClick={signOut}>Sign out</button></div>
+      <div className="sidebar-footer"><span>LinuxCare AI v1.0</span><button onClick={signOut}>Sign out</button></div>
     </aside>
     <main className="workspace" id="workspace">
       <header className="page-header">

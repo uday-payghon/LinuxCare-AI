@@ -24,7 +24,10 @@ import org.springframework.test.web.servlet.MockMvc;
         "linuxcare.username=operator",
         "linuxcare.password=fixture-only-password",
         "linuxcare.agent-token=fixture-only-agent-token",
-        "linuxcare.sampling-enabled=false"
+        "linuxcare.sampling-enabled=false",
+        "linuxcare.ai-provider=ollama",
+        "linuxcare.ai-url=http://127.0.0.1:1/api/chat",
+        "linuxcare.ai-model=fixture-local-model"
 })
 @AutoConfigureMockMvc
 class ApiIntegrationTest {
@@ -110,6 +113,12 @@ class ApiIntegrationTest {
                 .header(header, token.get("token").asText()).contentType("application/json")
                 .content("{\"question\":\"disk full\"}")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("offline"))
+                .andExpect(jsonPath("$.sources[0]").value("Storage.md"));
+        mvc.perform(post("/api/assistant").session(session).header("Authorization", AUTH)
+                .header(header, token.get("token").asText()).contentType("application/json")
+                .content("{\"question\":\"disk full\",\"useProvider\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("fallback"))
                 .andExpect(jsonPath("$.sources[0]").value("Storage.md"));
     }
 }

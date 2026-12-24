@@ -1,5 +1,5 @@
 server:
-  address: 127.0.0.1
+  address: ${LINUXCARE_BIND_ADDRESS:127.0.0.1}
   port: ${LINUXCARE_API_PORT:8080}
   servlet:
     session:
@@ -29,6 +29,7 @@ linuxcare:
   password: ${LINUXCARE_PASSWORD:}
   sample-millis: 5000
   sampling-enabled: true
+  ai-provider: ${LINUXCARE_AI_PROVIDER:}
   ai-url: ${LINUXCARE_AI_URL:}
   ai-key: ${LINUXCARE_AI_KEY:}
   ai-model: ${LINUXCARE_AI_MODEL:}
