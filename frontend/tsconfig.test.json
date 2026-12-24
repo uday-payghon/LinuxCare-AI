@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "noEmit": false,
+    "outDir": ".test",
+    "rootDir": "src"
+  },
+  "include": ["src/api.ts", "src/metrics.ts"]
+}
