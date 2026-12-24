@@ -1,0 +1,23 @@
+[Unit]
+Description=LinuxCare AI local monitoring console
+After=network.target postgresql.service
+ConditionPathExists=/etc/linuxcare-ai/linuxcare.env
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=linuxcare-ai
+WorkingDirectory=/var/lib/linuxcare-ai
+EnvironmentFile=/etc/linuxcare-ai/linuxcare.env
+ExecStart=/usr/bin/python3 /usr/lib/linuxcare-ai/start.py --installed
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

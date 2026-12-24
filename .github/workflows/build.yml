@@ -1,0 +1,84 @@
+name: Build and verify LinuxCare AI
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Agent tests
+        run: PYTHONPATH=agent python3 -m unittest discover -s agent/tests -v
+      - name: Dashboard tests and build
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend test
+          npm --prefix frontend run build
+          node --check demo/demo.js
+      - name: Backend tests and bundled JAR
+        run: ./scripts/mvn -B -Pdashboard package
+      - name: Live PostgreSQL and dashboard checks
+        if: matrix.arch == 'amd64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/configure.py
+          (cd frontend && npm exec -- playwright install --with-deps chromium)
+          trap '[[ -z "${app_pid:-}" ]] || kill "$app_pid" 2>/dev/null || true; docker compose down' EXIT
+          python3 scripts/start.py --smoke-test > .stack-test.log 2>&1 &
+          app_pid=$!
+          for attempt in {1..60}; do
+            grep -q 'Smoke checks passed' .stack-test.log && break
+            kill -0 "$app_pid" 2>/dev/null || break
+            sleep 2
+          done
+          grep -q 'Smoke checks passed' .stack-test.log || { cat .stack-test.log; exit 1; }
+          npm --prefix frontend run test:e2e
+      - name: Build and test package on Ubuntu and Debian
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 packaging/build_deb.py --arch "$ARCH"
+          package="$(find .local/packages -name "*_${ARCH}.deb" -print -quit)"
+          packaging/test-container.sh ubuntu:24.04 "$ARCH" "$package"
+          packaging/test-container.sh debian:13-slim "$ARCH" "$package"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linuxcare-linux-${{ matrix.arch }}
+          path: .local/packages/*.deb
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Bundle the synthetic demo
+        if: matrix.arch == 'amd64'
+        run: tar -czf linuxcare-static-demo.tar.gz -C demo index.html style.css demo.js README.md
+      - uses: actions/upload-artifact@v7
+        if: matrix.arch == 'amd64'
+        with:
+          name: linuxcare-demo
+          path: linuxcare-static-demo.tar.gz
+          if-no-files-found: error
+          retention-days: 3

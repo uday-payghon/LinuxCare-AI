@@ -1,0 +1,40 @@
+name: Prepare private LinuxCare AI release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/build.yml
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Create verified draft in private repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" = true
+          version="$(python3 -c 'from xml.etree import ElementTree; print(ElementTree.parse("backend/pom.xml").getroot().findtext("{*}version"))')"
+          cd release-assets
+          test -f "linuxcare-ai_${version}_arm64.deb"
+          test -f "linuxcare-ai_${version}_amd64.deb"
+          test -f linuxcare-static-demo.tar.gz
+          sha256sum -- *.deb linuxcare-static-demo.tar.gz > SHA256SUMS
+          gh release create "v$version" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "LinuxCare AI $version" --notes-file ../docs/release-v1.0.md \
+            *.deb linuxcare-static-demo.tar.gz SHA256SUMS

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="description" content="Explore the LinuxCare AI dashboard using fictional system data.">
+  <title>LinuxCare AI · Product demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="demo.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="#start" class="brand"><span aria-hidden="true">›_</span> LinuxCare AI</a>
+    <span>CYBERUDAY</span>
+  </header>
+  <main id="start">
+    <section class="intro">
+      <p class="eyebrow">INTERACTIVE PRODUCT DEMO</p>
+      <h1>See how your Linux system is doing.</h1>
+      <p>Review resource trends, spot a diagnostic finding, and see how the offline assistant guides a first check.</p>
+    </section>
+    <section class="dashboard" aria-label="Sample dashboard">
+      <header>
+        <div><p class="eyebrow">SAMPLE HOST</p><h2>workstation.example</h2></div>
+        <span class="badge">Simulated data</span>
+      </header>
+      <nav aria-label="Demo views">
+        <button type="button" data-view="resources" aria-pressed="true">Resources</button>
+        <button type="button" data-view="diagnostics" aria-pressed="false">Diagnostics</button>
+        <button type="button" data-view="assistant" aria-pressed="false">Assistant</button>
+      </nav>
+      <div id="resources" class="view">
+        <div class="metric-list" aria-label="Sample resource use">
+          <button data-metric="CPU" aria-pressed="true">CPU <strong>34%</strong></button>
+          <button data-metric="Memory" aria-pressed="false">Memory <strong>63%</strong></button>
+          <button data-metric="Disk" aria-pressed="false">Disk <strong>82%</strong></button>
+          <button data-metric="Swap" aria-pressed="false">Swap <strong>4%</strong></button>
+        </div>
+        <canvas id="chart" width="840" height="180" role="img" aria-label="Simulated CPU trend over 15 minutes"></canvas>
+        <p class="subtle" id="chart-caption">CPU utilization over 15 minutes</p>
+      </div>
+      <div id="diagnostics" class="view" hidden>
+        <p class="eyebrow">1 SAMPLE FINDING</p><h3>Root storage is nearing capacity</h3>
+        <p>The sample root filesystem reached 82% utilization. Review the storage trend before deciding on next steps.</p>
+        <button type="button" id="show-guidance">See storage guidance</button>
+      </div>
+      <div id="assistant" class="view" hidden>
+        <p class="eyebrow">OFFLINE GUIDE EXAMPLE</p><h3>What should I check when the root disk is full?</h3>
+        <p>Confirm which filesystem is affected and check its available bytes and inodes. Compare the usage trend with recent workload changes. Review any cleanup plan with the system owner.</p>
+        <p class="subtle">Example source · Storage guide</p>
+      </div>
+    </section>
+    <p class="footnote">This static demo uses fictional measurements. The installed dashboard runs locally and requires operator sign-in.</p>
+  </main>
+</body>
+</html>

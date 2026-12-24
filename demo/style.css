@@ -1,0 +1,17 @@
+:root{color-scheme:dark;background:#111617;color:#eaf0ee;font:16px/1.6 system-ui,sans-serif;--muted:#a8b4b1;--line:#33403c;--accent:#b5f491}
+*{box-sizing:border-box}body{margin:0}a,button{color:inherit}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem max(1rem,calc((100vw - 72rem)/2));border-bottom:1px solid var(--line);font-size:.75rem;letter-spacing:.12em;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:.65rem;text-decoration:none;letter-spacing:-.015em;font-size:1.05rem;font-weight:750;color:#f5f8f6}.brand span{color:#172318;background:var(--accent);font:800 1rem ui-monospace,monospace;padding:.35rem .55rem;border-radius:.45rem}
+main{max-width:72rem;margin:auto;padding:clamp(1rem,5vw,3.25rem)}
+.intro{margin:1rem 0 2.4rem}.intro p:not(.eyebrow){max-width:39rem;color:var(--muted);font-size:1.04rem}
+.eyebrow{margin:0;color:var(--accent);font:650 .7rem/1.4 ui-monospace,monospace;letter-spacing:.16em}
+h1,h2,h3{line-height:1.05;letter-spacing:-.05em;margin:.45em 0}.intro h1{font-size:clamp(2.5rem,7vw,5.15rem);max-width:18ch}
+.dashboard{background:#1b2323;border:1px solid var(--line);border-radius:1rem;overflow:hidden;box-shadow:0 16px 80px #070b0a88}
+.dashboard header{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:1.35rem;background:linear-gradient(110deg,#24352d,#1b2323)}.dashboard h2{font-size:clamp(1.2rem,4vw,2rem)}
+.badge,.subtle,.footnote{color:var(--muted);font-size:.8rem}.badge{border:1px solid #495650;padding:.32rem .65rem;border-radius:3rem;white-space:nowrap}
+nav{display:flex;flex-wrap:wrap;padding:.65rem 1rem;gap:.4rem;border-block:1px solid var(--line)}
+button{border:1px solid var(--line);border-radius:.5rem;background:#17201e;padding:.45rem .75rem}button[aria-pressed=true],button:hover{color:var(--accent);border-color:#66885d;background:#263429}
+.view{padding:1.2rem;min-height:19rem}.view[hidden]{display:none}.view h3{font-size:1.5rem}.view p{max-width:55ch}
+.metric-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}.metric-list button{text-align:left}.metric-list strong{display:block;font:650 1.4rem/1.4 ui-monospace,monospace}
+canvas{display:block;width:100%;height:clamp(7rem,18vw,12rem);margin-top:1rem}.footnote{margin:1.4rem 0}
+@media(max-width:460px){.metric-list{grid-template-columns:repeat(2,1fr)}.dashboard header{align-items:flex-start;flex-direction:column}}

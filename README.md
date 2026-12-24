@@ -1,50 +1,57 @@
 # LinuxCare AI
 
-LinuxCare AI by CyberUday is a local monitoring console for Linux and macOS. The React dashboard reads through a Java 21 Spring Boot API. A Python agent samples the monitored host. PostgreSQL stores 24 hours of metric history and 30 days of activity. The local development profile uses H2.
+LinuxCare AI by CyberUday provides local system monitoring for Linux and macOS. Its Python agent reports read-only telemetry. The Java 21 backend serves the React dashboard and API on one loopback address. PostgreSQL stores 24 hours of metric history and 30 days of activity, with an optional H2 development database.
 
-## Run locally
+## Start from source
 
-Prerequisites are Python 3.10+, Java 21, Maven 3.9+, Node 20.19+ with npm, and PostgreSQL. Docker Compose can start the database. On macOS, `scripts/mvn` can use the Java and Maven already bundled with Android Studio and IntelliJ. Set `JAVA_HOME` if using another Java 21 installation.
-
-From the repository root:
+Use Python 3.10+, Java 21, Maven, Node 20.19+ with npm, and Docker Compose or a local PostgreSQL server. On macOS, the scripts can use Java 21 from Android Studio and Maven from IntelliJ.
 
 ```sh
-python3 scripts/configure.py
-docker compose up -d --wait postgres
-./scripts/mvn package
-npm --prefix frontend install
-npm --prefix frontend run build
+python3 scripts/start.py --build --smoke-test
 ```
 
-Start each component in its own terminal. Run the commands from the repository root.
+The launcher creates an owner-only `.env` if needed, builds the frontend and backend, starts PostgreSQL through Compose, and runs the agent and application. Open [LinuxCare AI](http://127.0.0.1:8080/) and use the operator credentials from your `.env`. The [OpenAPI reference](http://127.0.0.1:8080/openapi.json) is served on the same address. Control-C stops the two application processes and preserves the database.
 
-1. Agent: `set -a; source .env; set +a; python3 agent/server.py`
-2. API: `set -a; source .env; set +a; "${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}/bin/java" -jar backend/target/linuxcare-api-0.3.0.jar`. On Linux with Java 21 on PATH, use `java -jar backend/target/linuxcare-api-0.3.0.jar` after loading the environment.
-3. Dashboard: `npm --prefix frontend run dev`
+Use `python3 scripts/start.py --db existing` with an existing local PostgreSQL server. Set `LINUXCARE_DB_URL`, `LINUXCARE_DB_USER` and `LINUXCARE_DB_PASSWORD` in `.env` as needed. Use `--db h2` for a local H2 database under `.local/`. The agent and API ports default to 8765 and 8080 and can be changed with `LINUXCARE_AGENT_PORT` and `LINUXCARE_API_PORT`.
 
-Open [Dashboard](http://127.0.0.1:5173). Use `LINUXCARE_USERNAME` and `LINUXCARE_PASSWORD` from your local `.env`. The API listens on [port 8080](http://127.0.0.1:8080/openapi.json) and the Python agent listens on port 8765. The Vite proxy keeps dashboard API requests on the same origin. `npm --prefix frontend run preview` serves a built dashboard on port 4173.
+For frontend development, start the application first and run `npm --prefix frontend run dev`. It proxies API requests from `http://127.0.0.1:5173` to the live local backend. Set `LINUXCARE_PROXY_TARGET` if you changed the backend port.
 
-For a local run without PostgreSQL, skip the Docker step, create `.local/` at the repository root, and add `--spring.profiles.active=local` to the Java command. The H2 database lives in `.local/` and has its own history. For an existing PostgreSQL instance, set `LINUXCARE_DB_URL`, `LINUXCARE_DB_USER` and `LINUXCARE_DB_PASSWORD` in `.env`.
+## Optional Ollama assistant
 
-The API uses HTTP Basic authentication and session-backed CSRF protection for assistant requests. It expects a loopback agent URL and a shared bearer token. Keep the services on loopback for development. The built-in account is intended for a single local operator.
+Install Ollama separately and load a local model that fits your machine. Set the model name in `.env` and restart LinuxCare AI:
 
-## Monitoring and troubleshooting
+```dotenv
+LINUXCARE_AI_PROVIDER=ollama
+LINUXCARE_AI_MODEL=qwen2.5:3b
+```
 
-- Resource charts use agent samples. Filesystem totals cover the root mount. Process tables show the 100 highest-CPU processes at each collection.
-- Package inventory supports dpkg, RPM, Pacman and Homebrew formulae. The inventory shows installed versions.
-- The offline assistant selects built-in guides in [trusted](backend/src/main/resources/trusted) from keywords in the question. To enable an optional OpenAI-compatible provider, set `LINUXCARE_AI_URL` to the full chat-completions endpoint, `LINUXCARE_AI_MODEL` to the provider’s model name, and `LINUXCARE_AI_KEY` if required. Use HTTPS or a loopback HTTP endpoint.
-- The provider runs only when the operator opts in for a question. It receives that question and matching guides. The dashboard renders replies as text and exposes read-only monitoring and troubleshooting endpoints. System changes require separate operator action.
-- OpenAPI 3.1 is served at `/openapi.json`.
+The Ollama adapter uses `http://127.0.0.1:11434/api/chat` by default. The operator opts in for each question. The adapter sends the question and relevant built-in guides, and an unavailable model, timeout, or empty reply falls back to those guides. The assistant has no command execution or system modification feature. To use the existing OpenAI-compatible adapter, set `LINUXCARE_AI_PROVIDER=compatible`, the full chat-completions `LINUXCARE_AI_URL`, `LINUXCARE_AI_MODEL`, and an optional `LINUXCARE_AI_KEY`. [Ollama chat API](https://docs.ollama.com/api/chat)
 
-## Verify
+## Docker development
+
+```sh
+test -f .env || python3 scripts/configure.py
+docker compose -f compose.dev.yaml up --build
+```
+
+This isolated environment exposes only the dashboard on host loopback. It samples the Linux container environment and keeps the agent and PostgreSQL ports internal. The source launcher runs the agent natively for real Mac or Linux host telemetry. Use `docker compose -f compose.dev.yaml down` to stop the development stack while preserving its data volume.
+
+## Verify and distribute
 
 ```sh
 PYTHONPATH=agent python3 -m unittest discover -s agent/tests -v
-./scripts/mvn test
 npm --prefix frontend test
 npm --prefix frontend run build
-set -a; source .env; set +a
+./scripts/mvn -Pdashboard package
+# Run these with an authenticated stack already running
+set -a; . ./.env; set +a
 python3 scripts/smoke.py
+npm --prefix frontend run test:e2e
 ```
 
-The smoke check needs the live agent and API. The Spring integration tests use the H2 development database, exercise authentication, CSRF, JPA history and diagnostic events, and substitute a deterministic agent. See the [Linux VM checklist](docs/linux-vm.md) for testing against real Linux telemetry and PostgreSQL.
+The browser test requires a local browser. Use `LINUXCARE_BROWSER_CHANNEL=chrome npm --prefix frontend run test:e2e` with Google Chrome installed, or run `npm --prefix frontend exec -- playwright install chromium` for Playwright's browser. Tests avoid saving screenshots, traces, or video of real telemetry.
+
+- [Ubuntu and Debian packages](docs/installation.md)
+- [Linux VM verification](docs/linux-vm.md)
+- [Static demo](demo/README.md)
+- [Release gates](docs/release-v1.0.md)
